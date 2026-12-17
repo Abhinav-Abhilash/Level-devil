@@ -40,8 +40,8 @@
       };
 
       this.ui = {
-        startButton: { x: 64, y: 256, w: 148, h: 42, label: 'START' },
-        playAgainButton: { x: 64, y: 256, w: 176, h: 42, label: 'PLAY AGAIN' },
+        startButton: { x: 64, y: 262, w: 168, h: 46, label: 'START' },
+        playAgainButton: { x: 64, y: 344, w: 216, h: 46, label: 'PLAY AGAIN' },
         startHovered: false,
         playAgainHovered: false,
       };

@@ -186,23 +186,124 @@
       const w = R(btn.w);
       const h = R(btn.h);
 
+      // Hard offset shadow
       ctx.fillStyle = COLORS.grey;
-      ctx.fillRect(x + 3, y + 3, w, h);
+      ctx.fillRect(x + 4, y + 4, w, h);
 
+      // Button body
       ctx.fillStyle = COLORS.ink;
       ctx.fillRect(x, y, w, h);
 
+      // Accent hover underline (2px+ crisp bar) + subtle top highlight tick
       if (hovered) {
         ctx.fillStyle = COLORS.accent;
         ctx.fillRect(x, y + h - 3, w, 3);
       }
 
+      // Label + right arrow glyph
       ctx.fillStyle = COLORS.paper;
-      ctx.font = `700 13px ${FONT_STACK}`;
+      ctx.font = `700 14px ${FONT_STACK}`;
       setLetterSpacing(ctx, '0.08em');
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(btn.label, x + 22, R(y + h / 2) + 1);
+      setLetterSpacing(ctx, '0px');
+
+      // Crisp geometric play triangle on right
+      const ax = x + w - 26;
+      const ay = R(y + h / 2);
+      ctx.fillStyle = hovered ? COLORS.accent : COLORS.paper;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay - 5);
+      ctx.lineTo(ax + 8, ay);
+      ctx.lineTo(ax, ay + 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    drawTagPill(x, y, text, accentBg = false) {
+      const ctx = this.ctx;
+      ctx.font = `700 11px ${FONT_STACK}`;
+      setLetterSpacing(ctx, '0.08em');
+      const padX = 10;
+      const textW = Math.ceil(ctx.measureText(text).width);
+      const w = textW + padX * 2 + 10;
+      const h = 22;
+
+      ctx.fillStyle = accentBg ? COLORS.accent : COLORS.ink;
+      ctx.fillRect(R(x), R(y), w, h);
+
+      if (!accentBg) {
+        ctx.fillStyle = COLORS.accent;
+        ctx.fillRect(R(x), R(y), 4, h);
+      }
+
+      ctx.fillStyle = COLORS.paper;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, R(x) + (accentBg ? padX : padX + 4), R(y + h / 2) + 1);
+      setLetterSpacing(ctx, '0px');
+      return w;
+    }
+
+    drawKeyChip(x, y, keyText, descText, accent = false) {
+      const ctx = this.ctx;
+      ctx.font = `700 11px ${FONT_STACK}`;
+      setLetterSpacing(ctx, '0.06em');
+      const kw = Math.ceil(ctx.measureText(keyText).width) + 14;
+      const kh = 22;
+
+      ctx.fillStyle = accent ? COLORS.accent : COLORS.ink;
+      ctx.fillRect(R(x), R(y), kw, kh);
+      ctx.fillStyle = COLORS.paper;
+      ctx.fillRect(R(x) + 1, R(y) + 1, kw - 2, kh - 2);
+
+      ctx.fillStyle = accent ? COLORS.accent : COLORS.ink;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(btn.label, R(x + w / 2), R(y + h / 2) + 1);
+      ctx.fillText(keyText, R(x + kw / 2), R(y + kh / 2) + 1);
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.textAlign = 'left';
+      ctx.fillText(descText, R(x) + kw + 7, R(y + kh / 2) + 1);
+      const dw = Math.ceil(ctx.measureText(descText).width);
+      setLetterSpacing(ctx, '0px');
+      return kw + 7 + dw + 18;
+    }
+
+    drawStatCard(x, y, w, h, label, value, valueColor = COLORS.ink, sub = '') {
+      const ctx = this.ctx;
+      ctx.fillStyle = COLORS.grey;
+      ctx.fillRect(R(x) + 3, R(y) + 3, R(w), R(h));
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.fillRect(R(x), R(y), R(w), R(h));
+      ctx.fillStyle = COLORS.paper;
+      ctx.fillRect(R(x) + 2, R(y) + 2, R(w) - 4, R(h) - 4);
+
+      // Top-left accent/ink micro bar
+      ctx.fillStyle = valueColor === COLORS.accent ? COLORS.accent : COLORS.ink;
+      ctx.fillRect(R(x) + 2, R(y) + 2, R(w) - 4, 3);
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.font = `700 11px ${FONT_STACK}`;
+      setLetterSpacing(ctx, '0.08em');
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(label, R(x) + 12, R(y) + 12);
+
+      ctx.fillStyle = valueColor;
+      ctx.font = `700 26px ${FONT_STACK}`;
+      setLetterSpacing(ctx, '-0.02em');
+      ctx.fillText(value, R(x) + 12, R(y) + 30);
+
+      if (sub) {
+        ctx.fillStyle = COLORS.accent;
+        ctx.font = `700 10px ${FONT_STACK}`;
+        setLetterSpacing(ctx, '0.08em');
+        ctx.textAlign = 'right';
+        ctx.fillText(sub, R(x + w) - 10, R(y) + 12);
+      }
       setLetterSpacing(ctx, '0px');
     }
 
@@ -210,98 +311,307 @@
       const ctx = this.ctx;
       this.drawPaperAndGrid(true, true);
 
-      const groundY = 12 * TILE;
+      // Right-hand framed Level Devil preview diorama card
+      const card = { x: 458, y: 78, w: 292, h: 244 };
       ctx.fillStyle = COLORS.grey;
-      ctx.font = `700 160px ${FONT_STACK}`;
+      ctx.fillRect(card.x + 5, card.y + 5, card.w, card.h);
+      ctx.fillStyle = COLORS.ink;
+      ctx.fillRect(card.x, card.y, card.w, card.h);
+      ctx.fillStyle = COLORS.paper;
+      ctx.fillRect(card.x + 2, card.y + 2, card.w - 4, card.h - 4);
+
+      // Mini graph grid inside diorama
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(card.x + 2, card.y + 2, card.w - 4, card.h - 30);
+      ctx.clip();
+
+      ctx.fillStyle = COLORS.grey;
+      ctx.globalAlpha = 0.5;
+      for (let gx = card.x + 32; gx < card.x + card.w; gx += 32) {
+        ctx.fillRect(gx, card.y, 1, card.h);
+      }
+      for (let gy = card.y + 32; gy < card.y + card.h; gy += 32) {
+        ctx.fillRect(card.x, gy, card.w, 1);
+      }
+      ctx.globalAlpha = 1;
+
+      // Watermark "56" inside preview card
+      ctx.fillStyle = COLORS.grey;
+      ctx.font = `700 104px ${FONT_STACK}`;
       setLetterSpacing(ctx, '-0.04em');
       ctx.textAlign = 'right';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText('05', LOGICAL_WIDTH - 36, groundY - 8);
+      ctx.fillText('56', card.x + card.w - 14, card.y + 178);
       setLetterSpacing(ctx, '0px');
 
-      this.drawPlatform({ x: 16 * TILE, y: groundY, w: 9 * TILE, h: 66, kind: 'solid' });
-      this.drawSpike({ x: 18 * TILE, baseY: groundY, dir: 'up', popOut: false });
-      this.drawSpike({ x: 18 * TILE + 16, baseY: groundY, dir: 'up', popOut: false });
-      this.drawDoor({ x: 22 * TILE + 1, y: groundY - 46, w: 30, h: 46, isReal: true, knobSide: 'right' });
+      // Diorama ground, fake hairline ledge, spikes, exit door, and hero sprite
+      const floorY = card.y + 184;
+      this.drawPlatform({ x: card.x + 2, y: floorY, w: 120, h: 36, kind: 'solid' });
+      this.drawPlatform({ x: card.x + 122, y: floorY + 18, w: 64, h: 20, kind: 'solid' });
+      this.drawSpike({ x: card.x + 122, baseY: floorY + 18, dir: 'up', popOut: false });
+      this.drawSpike({ x: card.x + 138, baseY: floorY + 18, dir: 'up', popOut: false });
+      this.drawSpike({ x: card.x + 154, baseY: floorY + 18, dir: 'up', popOut: false });
+      this.drawSpike({ x: card.x + 170, baseY: floorY + 18, dir: 'up', popOut: false });
+      this.drawPlatform({ x: card.x + 186, y: floorY, w: 104, h: 36, kind: 'solid' });
+      this.drawPlatform({
+        x: card.x + 122,
+        y: floorY - 36,
+        w: 64,
+        h: 20,
+        kind: 'trap_passthrough',
+        tell: true,
+      });
+      this.drawDoor({
+        x: card.x + 236,
+        y: floorY - 46,
+        w: 30,
+        h: 46,
+        isReal: true,
+        knobSide: 'right',
+      });
 
+      const blink = Math.sin(state.elapsed * 1.4) > 0.96;
       this.drawHeroSprite(
-        16 * TILE + 16,
-        groundY - 24,
+        card.x + 42,
+        floorY - 24,
         24,
         24,
         1,
         0,
         1,
         true,
-        false,
+        blink,
         false,
         state.elapsed,
         0
       );
+      ctx.restore();
+
+      // Diorama footer strip
+      ctx.fillStyle = COLORS.ink;
+      ctx.fillRect(card.x + 2, card.y + card.h - 28, card.w - 4, 26);
+      ctx.fillStyle = COLORS.paper;
+      ctx.font = `700 10px ${FONT_STACK}`;
+      setLetterSpacing(ctx, '0.1em');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TRUST NOTHING // WATCH FOR TELLS', card.x + card.w / 2, card.y + card.h - 14);
+      setLetterSpacing(ctx, '0px');
 
       this.drawBorders(false);
 
+      // Left column: Tag, Title, Rule, Start Button
       const leftX = 64;
+      this.drawTagPill(leftX, 88, '56-LEVEL POOL // 5 RANDOM TRIALS', false);
+
       ctx.fillStyle = COLORS.ink;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
-
       ctx.font = `700 64px ${FONT_STACK}`;
       setLetterSpacing(ctx, '-0.03em');
-      ctx.fillText('LEVEL RUSH', leftX, 176);
+      ctx.fillText('LEVEL RUSH', leftX, 178);
 
+      // Accent divider bar under title
+      ctx.fillStyle = COLORS.accent;
+      ctx.fillRect(leftX, 192, 48, 3);
+      ctx.fillStyle = COLORS.grey;
+      ctx.fillRect(leftX + 54, 193, 290, 1);
+
+      ctx.fillStyle = COLORS.ink;
       ctx.font = `400 13px ${FONT_STACK}`;
       setLetterSpacing(ctx, '0.08em');
-      ctx.fillText(
-        'CLEAR ALL 5 LEVELS BEFORE TIME RUNS OUT. TRUST NOTHING.',
-        leftX,
-        214
-      );
+      ctx.fillText('BEAT 5 TRIALS BEFORE THE 75S CLOCK RUNS OUT.', leftX, 224);
       setLetterSpacing(ctx, '0px');
 
       this.drawButtonRect(state.ui.startButton, state.ui.startHovered);
 
+      // Subtle next-batch preview note right of button
       ctx.fillStyle = COLORS.ink;
-      ctx.font = `400 12px ${FONT_STACK}`;
+      ctx.font = `700 11px ${FONT_STACK}`;
       setLetterSpacing(ctx, '0.08em');
-      ctx.fillText(
-        'ARROWS / WASD / PAD MOVE   SPACE / A JUMP   M MUTE',
-        leftX,
-        412
-      );
-      if (state.pad && state.pad.connected) {
-        ctx.fillStyle = COLORS.accent;
-        ctx.fillText('CONTROLLER CONNECTED', leftX, 392);
-      }
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SPACE OR A TO START', leftX + 186, 285);
       setLetterSpacing(ctx, '0px');
+
+      // Bottom keycap controls bar
+      let kx = leftX;
+      const ky = 388;
+      kx += this.drawKeyChip(kx, ky, 'WASD / ARROWS', 'MOVE');
+      kx += this.drawKeyChip(kx, ky, 'SPACE / A', 'JUMP');
+      const soundLabel = ns.sound && ns.sound.muted ? 'MUTED' : 'SOUND';
+      kx += this.drawKeyChip(kx, ky, 'M', soundLabel);
+      if (state.pad && state.pad.connected) {
+        this.drawKeyChip(kx, ky, 'PAD', 'READY', true);
+      }
     }
 
     drawEndScreen(state) {
       const ctx = this.ctx;
-      this.drawPaperAndGrid(false, false);
+      const isWin = state.screen === 'win';
+      const leftX = 64;
+
+      // Full-paper background with ultra-faint blueprint grid
+      this.drawPaperAndGrid(true, false);
+
+      // Giant subtle watermark in bottom-right
+      ctx.fillStyle = COLORS.grey;
+      ctx.font = `700 164px ${FONT_STACK}`;
+      setLetterSpacing(ctx, '-0.04em');
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(isWin ? '5/5' : '00.0', LOGICAL_WIDTH - 40, 412);
+      setLetterSpacing(ctx, '0px');
+
       this.drawBorders(false);
 
-      const leftX = 64;
-      const isWin = state.screen === 'win';
-      const title = isWin ? 'CLEARED' : 'TIME UP';
+      // Top status badge
+      this.drawTagPill(
+        leftX,
+        66,
+        isWin ? 'RUN COMPLETE // ALL 5 TRIALS CLEARED' : 'CLOCK EXPIRED // NEXT 5 LEVELS SHUFFLED',
+        isWin
+      );
 
+      // Huge result word ("CLEARED" or "TIME UP")
       ctx.fillStyle = COLORS.ink;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
-
       ctx.font = `700 64px ${FONT_STACK}`;
       setLetterSpacing(ctx, '-0.03em');
-      ctx.fillText(title, leftX, 176);
+      ctx.fillText(isWin ? 'CLEARED' : 'TIME UP', leftX, 152);
 
-      ctx.font = `400 14px ${FONT_STACK}`;
+      // Accent rule under headline
+      ctx.fillStyle = COLORS.accent;
+      ctx.fillRect(leftX, 166, 64, 3);
+      ctx.fillStyle = COLORS.grey;
+      ctx.fillRect(leftX + 70, 167, 580, 1);
+
+      // 3 Crisp Stat Cards
+      const cardY = 186;
+      const cardW = 198;
+      const cardH = 68;
+      const gap = 18;
+
+      if (isWin) {
+        const timeUsed = Math.max(0, ns.TOTAL_TIME_SECONDS - state.timeLeft);
+        this.drawStatCard(
+          leftX,
+          cardY,
+          cardW,
+          cardH,
+          'TIME LEFT',
+          `${state.timeLeft.toFixed(1)}S`,
+          COLORS.accent
+        );
+        this.drawStatCard(
+          leftX + cardW + gap,
+          cardY,
+          cardW,
+          cardH,
+          'CLEAR TIME',
+          `${timeUsed.toFixed(1)}S`,
+          COLORS.ink
+        );
+        this.drawStatCard(
+          leftX + (cardW + gap) * 2,
+          cardY,
+          cardW,
+          cardH,
+          'DEATHS',
+          `${state.deaths}`,
+          COLORS.ink,
+          state.deaths === 0 ? 'FLAWLESS' : ''
+        );
+      } else {
+        const currentTrial = state.runLevels && state.runLevels[state.levelIndex];
+        const trialTag = currentTrial ? `#${String(currentTrial.id).padStart(2, '0')}` : '--';
+        this.drawStatCard(
+          leftX,
+          cardY,
+          cardW,
+          cardH,
+          'LEVEL REACHED',
+          `${state.levelIndex + 1}/${state.totalLevels}`,
+          COLORS.accent
+        );
+        this.drawStatCard(
+          leftX + cardW + gap,
+          cardY,
+          cardW,
+          cardH,
+          'STOPPED AT',
+          `TRIAL ${trialTag}`,
+          COLORS.ink
+        );
+        this.drawStatCard(
+          leftX + (cardW + gap) * 2,
+          cardY,
+          cardW,
+          cardH,
+          'DEATHS',
+          `${state.deaths}`,
+          COLORS.ink
+        );
+      }
+
+      // 5-Trial Batch Recap Strip
+      const stripY = 278;
+      ctx.fillStyle = COLORS.ink;
+      ctx.font = `700 11px ${FONT_STACK}`;
       setLetterSpacing(ctx, '0.08em');
-      const statLine = isWin
-        ? `TIME LEFT ${state.timeLeft.toFixed(1)}S   DEATHS ${state.deaths}`
-        : `LEVEL REACHED ${state.levelIndex + 1}/${state.totalLevels}   DEATHS ${state.deaths}`;
-      ctx.fillText(statLine, leftX, 218);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(isWin ? 'TRIALS CLEARED' : 'RUN PROGRESS', leftX, stripY);
+
+      const chipY = stripY + 18;
+      const chipW = 118;
+      const chipH = 28;
+      const chipGap = 10;
+      const levelsList = state.runLevels || [];
+      for (let i = 0; i < state.totalLevels; i++) {
+        const cx = leftX + i * (chipW + chipGap);
+        const lvlObj = levelsList[i];
+        const num = lvlObj ? String(lvlObj.id).padStart(2, '0') : String(i + 1).padStart(2, '0');
+        const cleared = isWin || i < state.levelIndex;
+        const failedHere = !isWin && i === state.levelIndex;
+
+        ctx.fillStyle = cleared ? COLORS.ink : failedHere ? COLORS.accent : COLORS.grey;
+        ctx.fillRect(cx, chipY, chipW, chipH);
+
+        if (!cleared && !failedHere) {
+          ctx.fillStyle = COLORS.paper;
+          ctx.fillRect(cx + 1, chipY + 1, chipW - 2, chipH - 2);
+        }
+
+        ctx.fillStyle = cleared || failedHere ? COLORS.paper : COLORS.ink;
+        ctx.font = `700 11px ${FONT_STACK}`;
+        setLetterSpacing(ctx, '0.06em');
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${i + 1}. #${num}`, cx + 10, chipY + chipH / 2 + 1);
+
+        // Status dot on right of chip
+        ctx.fillStyle = cleared ? COLORS.accent : failedHere ? COLORS.paper : COLORS.grey;
+        ctx.fillRect(cx + chipW - 14, chipY + 11, 6, 6);
+      }
       setLetterSpacing(ctx, '0px');
 
+      // Play Again Button + next batch hint
       this.drawButtonRect(state.ui.playAgainButton, state.ui.playAgainHovered);
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.font = `700 11px ${FONT_STACK}`;
+      setLetterSpacing(ctx, '0.08em');
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        'NEXT 5 RANDOM LEVELS READY  ·  SPACE OR A',
+        leftX + state.ui.playAgainButton.w + 20,
+        state.ui.playAgainButton.y + state.ui.playAgainButton.h / 2 + 1
+      );
+      setLetterSpacing(ctx, '0px');
     }
 
     drawGame(state) {
