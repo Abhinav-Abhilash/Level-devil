@@ -53,6 +53,16 @@
         jumpPressed: false,
       };
 
+      this.pad = {
+        connected: false,
+        left: false,
+        right: false,
+        jumpHeld: false,
+        prevJumpHeld: false,
+        prevStartHeld: false,
+        prevMuteHeld: false,
+      };
+
       this.level = null;
       this.player = this.createPlayer(0, 0);
       this.deathParticles = [];
@@ -270,15 +280,115 @@
       if (code === 'ArrowRight' || code === 'KeyD') this.keys.right = false;
       if (code === 'ArrowUp' || code === 'KeyW' || code === 'Space') {
         this.keys.jumpHeld = false;
-        if (
-          this.screen === 'playing' &&
-          !this.player.dead &&
-          !this.player.locked &&
-          this.player.vy * this.player.gravityDir < 0
-        ) {
-          this.player.vy *= PHYSICS.jumpCutMultiplier;
+        if (!this.pad.jumpHeld) {
+          this.applyJumpCut();
         }
       }
+    }
+
+    applyJumpCut() {
+      if (
+        this.screen === 'playing' &&
+        !this.player.dead &&
+        !this.player.locked &&
+        this.player.vy * this.player.gravityDir < 0
+      ) {
+        this.player.vy *= PHYSICS.jumpCutMultiplier;
+      }
+    }
+
+    triggerRumble(durationMs, weakMagnitude = 0.25, strongMagnitude = 0.4) {
+      try {
+        if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
+        const pads = navigator.getGamepads();
+        for (const gp of pads) {
+          if (gp && gp.connected && gp.vibrationActuator && gp.vibrationActuator.playEffect) {
+            gp.vibrationActuator
+              .playEffect('dual-rumble', {
+                startDelay: 0,
+                duration: durationMs,
+                weakMagnitude,
+                strongMagnitude,
+              })
+              .catch(() => {});
+          }
+        }
+      } catch (_) {}
+    }
+
+    pollGamepad() {
+      if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
+      const pads = navigator.getGamepads();
+      let activePad = null;
+      for (const gp of pads) {
+        if (gp && gp.connected) {
+          activePad = gp;
+          break;
+        }
+      }
+
+      if (!activePad) {
+        this.pad.connected = false;
+        this.pad.left = false;
+        this.pad.right = false;
+        this.pad.jumpHeld = false;
+        this.pad.prevJumpHeld = false;
+        this.pad.prevStartHeld = false;
+        this.pad.prevMuteHeld = false;
+        return;
+      }
+
+      this.pad.connected = true;
+      const btn = (idx) => Boolean(activePad.buttons[idx] && activePad.buttons[idx].pressed);
+      const axisX = activePad.axes && activePad.axes.length > 0 ? activePad.axes[0] : 0;
+      const deadzone = 0.26;
+
+      this.pad.left = axisX < -deadzone || btn(14);
+      this.pad.right = axisX > deadzone || btn(15);
+
+      const jumpNow = btn(0) || btn(1) || btn(2) || btn(12);
+      const startNow = btn(0) || btn(1) || btn(9);
+      const muteNow = btn(3) || btn(8);
+
+      if (muteNow && !this.pad.prevMuteHeld) {
+        sound.unlock();
+        sound.toggleMute();
+      }
+      this.pad.prevMuteHeld = muteNow;
+
+      if (this.screen === 'start') {
+        if (startNow && !this.pad.prevStartHeld) {
+          sound.unlock();
+          this.startNewRun(false);
+        }
+        this.pad.prevStartHeld = startNow;
+        this.pad.prevJumpHeld = jumpNow;
+        this.pad.jumpHeld = jumpNow;
+        return;
+      }
+
+      if (this.screen === 'win' || this.screen === 'lose') {
+        if (startNow && !this.pad.prevStartHeld && this.endScreenLockout <= 0) {
+          sound.unlock();
+          this.startNewRun(true);
+        }
+        this.pad.prevStartHeld = startNow;
+        this.pad.prevJumpHeld = jumpNow;
+        this.pad.jumpHeld = jumpNow;
+        return;
+      }
+
+      this.pad.prevStartHeld = startNow;
+
+      if (jumpNow && !this.pad.prevJumpHeld) {
+        sound.unlock();
+        this.keys.jumpPressed = true;
+      } else if (!jumpNow && this.pad.prevJumpHeld && !this.keys.jumpHeld) {
+        this.applyJumpCut();
+      }
+
+      this.pad.prevJumpHeld = jumpNow;
+      this.pad.jumpHeld = jumpNow;
     }
 
     update(dt) {
@@ -647,7 +757,9 @@
       }
       p.inReverse = reversed;
 
-      let inputDir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
+      const moveRight = this.keys.right || this.pad.right;
+      const moveLeft = this.keys.left || this.pad.left;
+      let inputDir = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
       if (reversed) inputDir *= -1;
       p.moveDir = inputDir;
       if (inputDir !== 0) p.facing = inputDir;
@@ -879,6 +991,7 @@
       this.player.dead = true;
       this.player.deathTimer = TIMINGS.deathDuration;
       sound.playDeath();
+      this.triggerRumble(110, 0.35, 0.55);
 
       const cx = this.player.x + this.player.w / 2 - 3;
       const cy = this.player.y + this.player.h / 2 - 3;

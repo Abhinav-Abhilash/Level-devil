@@ -264,7 +264,15 @@
       ctx.fillStyle = COLORS.ink;
       ctx.font = `400 12px ${FONT_STACK}`;
       setLetterSpacing(ctx, '0.08em');
-      ctx.fillText('ARROWS / WASD TO MOVE   SPACE TO JUMP   M TO MUTE', leftX, 412);
+      ctx.fillText(
+        'ARROWS / WASD / PAD MOVE   SPACE / A JUMP   M MUTE',
+        leftX,
+        412
+      );
+      if (state.pad && state.pad.connected) {
+        ctx.fillStyle = COLORS.accent;
+        ctx.fillText('CONTROLLER CONNECTED', leftX, 392);
+      }
       setLetterSpacing(ctx, '0px');
     }
 

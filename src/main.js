@@ -55,6 +55,8 @@
     lastTime = now;
     accumulator += frameDt;
 
+    game.pollGamepad();
+
     while (accumulator >= FIXED_DT) {
       game.update(FIXED_DT);
       accumulator -= FIXED_DT;
