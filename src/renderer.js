@@ -1036,26 +1036,77 @@
 
     drawHUD(state) {
       const ctx = this.ctx;
-      const marginX = 32;
-      const labelY = 30;
+
+      // 1. Top-Left Plaque: LEVEL X/5 + 5 geometric stage pips
+      const lvlBox = { x: 24, y: 4, w: 168, h: 24 };
+      ctx.fillStyle = COLORS.ink;
+      ctx.fillRect(lvlBox.x, lvlBox.y, lvlBox.w, lvlBox.h);
+      ctx.fillStyle = COLORS.paper;
+      ctx.fillRect(lvlBox.x + 2, lvlBox.y + 2, lvlBox.w - 4, lvlBox.h - 4);
 
       ctx.fillStyle = COLORS.ink;
       ctx.font = `700 13px ${FONT_STACK}`;
       setLetterSpacing(ctx, '0.08em');
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`LEVEL ${state.levelIndex + 1}/${state.totalLevels}`, marginX, labelY);
+      ctx.fillText(
+        `LEVEL ${state.levelIndex + 1}/${state.totalLevels}`,
+        lvlBox.x + 10,
+        lvlBox.y + lvlBox.h / 2 + 1
+      );
 
-      ctx.textAlign = 'right';
-      ctx.fillText(`DEATHS ${state.deaths}`, LOGICAL_WIDTH - marginX, labelY);
-      setLetterSpacing(ctx, '0px');
+      // 5 tiny square level progress pips
+      const pipStartX = lvlBox.x + 112;
+      const pipY = lvlBox.y + 9;
+      for (let i = 0; i < state.totalLevels; i++) {
+        if (i < state.levelIndex) {
+          ctx.fillStyle = COLORS.ink;
+        } else if (i === state.levelIndex) {
+          ctx.fillStyle = COLORS.accent;
+        } else {
+          ctx.fillStyle = COLORS.grey;
+        }
+        ctx.fillRect(pipStartX + i * 9, pipY, 6, 6);
+      }
+
+      // 2. Top-Center Plaque: Large tabular countdown timer (turns accent in last 5s)
+      const isUrgent = state.timeLeft <= 5.0;
+      const timerBox = { x: 328, y: 2, w: 144, h: 28 };
+      ctx.fillStyle = COLORS.ink;
+      ctx.fillRect(timerBox.x, timerBox.y, timerBox.w, timerBox.h);
+      ctx.fillStyle = isUrgent ? COLORS.accent : COLORS.paper;
+      ctx.fillRect(timerBox.x + 2, timerBox.y + 2, timerBox.w - 4, timerBox.h - 4);
 
       const timeDisplay = Math.max(0, state.timeLeft).toFixed(1);
-      ctx.fillStyle = state.timeLeft <= 5.0 ? COLORS.accent : COLORS.ink;
-      ctx.font = `700 48px ${FONT_STACK}`;
+      ctx.fillStyle = isUrgent ? COLORS.paper : COLORS.ink;
+      ctx.font = `700 22px ${FONT_STACK}`;
+      setLetterSpacing(ctx, '0.04em');
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(timeDisplay, LOGICAL_WIDTH / 2, 12);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(timeDisplay, LOGICAL_WIDTH / 2, timerBox.y + timerBox.h / 2 + 1);
+
+      // 3. Top-Right Plaque: DEATHS N
+      const deathBox = { x: 646, y: 4, w: 130, h: 24 };
+      ctx.fillStyle = COLORS.ink;
+      ctx.fillRect(deathBox.x, deathBox.y, deathBox.w, deathBox.h);
+      ctx.fillStyle = COLORS.paper;
+      ctx.fillRect(deathBox.x + 2, deathBox.y + 2, deathBox.w - 4, deathBox.h - 4);
+
+      // Tiny accent status pip when deaths > 0, soft grey when 0
+      ctx.fillStyle = state.deaths > 0 ? COLORS.accent : COLORS.grey;
+      ctx.fillRect(deathBox.x + 10, deathBox.y + 9, 6, 6);
+
+      ctx.fillStyle = COLORS.ink;
+      ctx.font = `700 13px ${FONT_STACK}`;
+      setLetterSpacing(ctx, '0.08em');
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        `DEATHS ${state.deaths}`,
+        deathBox.x + deathBox.w - 10,
+        deathBox.y + deathBox.h / 2 + 1
+      );
+      setLetterSpacing(ctx, '0px');
     }
 
     drawWipe(wipe) {
