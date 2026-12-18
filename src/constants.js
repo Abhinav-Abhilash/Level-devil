@@ -14,7 +14,7 @@
 
   ns.FONT_STACK = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-  ns.TOTAL_TIME_SECONDS = 75.0;
+  ns.TOTAL_TIME_SECONDS = 30.0;
 
   ns.PHYSICS = Object.freeze({
     gravity: 1650,

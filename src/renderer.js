@@ -421,7 +421,11 @@
       ctx.fillStyle = COLORS.ink;
       ctx.font = `400 13px ${FONT_STACK}`;
       setLetterSpacing(ctx, '0.08em');
-      ctx.fillText('BEAT 5 TRIALS BEFORE THE 75S CLOCK RUNS OUT.', leftX, 224);
+      ctx.fillText(
+        `BEAT 5 TRIALS BEFORE THE ${Math.round(ns.TOTAL_TIME_SECONDS)}S CLOCK RUNS OUT.`,
+        leftX,
+        224
+      );
       setLetterSpacing(ctx, '0px');
 
       this.drawButtonRect(state.ui.startButton, state.ui.startHovered);
