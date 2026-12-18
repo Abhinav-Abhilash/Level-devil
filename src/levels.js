@@ -53,6 +53,19 @@
     };
   }
 
+  function getCategory(id) {
+    if (id <= 6) return 'ambush';
+    if (id <= 12) return 'vanish';
+    if (id <= 18) return 'collapse';
+    if (id <= 24) return 'moving';
+    if (id <= 30) return 'gravity';
+    if (id <= 36) return 'reverse';
+    if (id <= 42) return 'button';
+    if (id <= 48) return 'doors';
+    if (id <= 52) return 'crusher';
+    return 'gauntlet';
+  }
+
   function makeLevel({
     id,
     title,
@@ -72,6 +85,7 @@
     return {
       id,
       title,
+      category: getCategory(id),
       numLabel: String(id).padStart(2, '0'),
       hasCeiling,
       spawn: { x: spawnCol * TILE + 4, y: spawnFloorRow * TILE - 24 },
@@ -1462,18 +1476,34 @@
   let memoryDeckState = { deck: [], lastBatch: [] };
 
   function readDeckState() {
+    const parseRaw = (raw) => {
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.deck)) {
+        return {
+          deck: parsed.deck.filter((i) => Number.isInteger(i) && i >= 0 && i < LEVELS.length),
+          lastBatch: Array.isArray(parsed.lastBatch) ? parsed.lastBatch : [],
+        };
+      }
+      return null;
+    };
+
     try {
       if (typeof localStorage !== 'undefined') {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.deck)) {
-            return {
-              deck: parsed.deck.filter((i) => Number.isInteger(i) && i >= 0 && i < LEVELS.length),
-              lastBatch: Array.isArray(parsed.lastBatch) ? parsed.lastBatch : [],
-            };
-          }
-        }
+        const res = parseRaw(localStorage.getItem(STORAGE_KEY));
+        if (res) return res;
+      }
+    } catch (_) {}
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        const res = parseRaw(sessionStorage.getItem(STORAGE_KEY));
+        if (res) return res;
+      }
+    } catch (_) {}
+    try {
+      if (typeof window !== 'undefined' && typeof window.name === 'string' && window.name.startsWith('LR_DECK:')) {
+        const res = parseRaw(window.name.slice('LR_DECK:'.length));
+        if (res) return res;
       }
     } catch (_) {}
     return memoryDeckState;
@@ -1481,9 +1511,20 @@
 
   function writeDeckState(state) {
     memoryDeckState = state;
+    const serialized = JSON.stringify(state);
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, serialized);
+      }
+    } catch (_) {}
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(STORAGE_KEY, serialized);
+      }
+    } catch (_) {}
+    try {
+      if (typeof window !== 'undefined') {
+        window.name = 'LR_DECK:' + serialized;
       }
     } catch (_) {}
   }
@@ -1491,7 +1532,12 @@
   function drawRunBatch(count = 5) {
     const state = readDeckState();
     let deck = state.deck.slice();
-    const lastSet = new Set(state.lastBatch || []);
+    const lastBatch = state.lastBatch || [];
+    const lastSet = new Set(lastBatch);
+    const lastFirstCat =
+      lastBatch.length > 0 && LEVELS[lastBatch[0]]
+        ? LEVELS[lastBatch[0]].category
+        : null;
 
     if (deck.length < count) {
       const allIndices = LEVELS.map((_, idx) => idx);
@@ -1506,9 +1552,32 @@
       deck = deck.concat(freshNotLast, freshFromLast);
     }
 
-    const batch = deck.slice(0, count);
-    const nextDeck = deck.slice(count);
-    writeDeckState({ deck: nextDeck, lastBatch: batch });
+    // Pick 5 levels with distinct categories when available, and never repeat the previous opening category/level
+    const batch = [];
+    const usedCats = new Set();
+    for (let slot = 0; slot < count; slot++) {
+      let pickPos = -1;
+      for (let i = 0; i < deck.length; i++) {
+        const lvl = LEVELS[deck[i]];
+        if (slot === 0 && (lvl.category === lastFirstCat || lastSet.has(deck[i]))) {
+          continue;
+        }
+        if (!usedCats.has(lvl.category)) {
+          pickPos = i;
+          break;
+        }
+      }
+      if (pickPos === -1 && slot === 0) {
+        pickPos = deck.findIndex((idx) => !lastSet.has(idx));
+      }
+      if (pickPos === -1) pickPos = 0;
+
+      const chosenIdx = deck.splice(pickPos, 1)[0];
+      batch.push(chosenIdx);
+      usedCats.add(LEVELS[chosenIdx].category);
+    }
+
+    writeDeckState({ deck, lastBatch: batch });
     return batch.map((idx) => LEVELS[idx]);
   }
 
